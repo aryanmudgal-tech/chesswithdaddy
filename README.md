@@ -2,7 +2,7 @@
 
 Two of the strongest AI models play a full game of chess, and you watch it live in your browser.
 
-Game 1 is Claude Fable 5.2 (White) against GPT-6.3 Astra (Black), both thinking at `max` effort.
+Game 1 is Claude Fable 5.2 (White) against GPT-6.3 Astra (Black), both thinking at `high` effort.
 
 ## Set up
 
@@ -22,6 +22,7 @@ Paste your Anthropic and OpenAI keys into `.env`. Git ignores that file.
 | `.venv/bin/python play.py --practice` | Free game between two simple stand-ins |
 | `.venv/bin/python play.py` | Fable as White, Astra as Black |
 | `.venv/bin/python play.py --white astra` | The same match with colours swapped |
+| `.venv/bin/python play.py --effort medium` | Changes how hard both think: `low`, `medium`, `high`, `xhigh` or `max` |
 | `.venv/bin/python play.py --resume` | Carries on the latest paused game |
 | `.venv/bin/python play.py --watch` | Looks back at the latest saved game |
 
