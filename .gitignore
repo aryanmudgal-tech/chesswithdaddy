@@ -1,0 +1,10 @@
+# API keys: never commit these
+.env
+
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+
+# Practice games played by the free fake players
+games/practice-*
