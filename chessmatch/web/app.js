@@ -126,8 +126,8 @@ function moveNumber(index) {
 }
 
 function duration(seconds) {
-  if (seconds < 60) return `${Math.round(seconds)} seconds`;
-  return `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`;
+  const s = Math.round(seconds);
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
 }
 
 function drawHeadline() {
