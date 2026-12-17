@@ -9,8 +9,9 @@ from chessmatch.prompts import ANSWER_SCHEMA
 
 
 class OpenAIPlayer:
-    def __init__(self, model: Model, client: openai.OpenAI | None = None):
+    def __init__(self, model: Model, effort: str, client: openai.OpenAI | None = None):
         self.model = model
+        self.effort = effort
         self.client = client or openai.OpenAI()
         # Some accounts must verify with OpenAI before they can see summaries.
         self.show_thinking = True
@@ -28,7 +29,7 @@ class OpenAIPlayer:
             raise _explain(error, started=False) from error
 
     def _ask(self, turn: Turn, on_thinking) -> Answer:
-        reasoning = {"effort": self.model.effort}
+        reasoning = {"effort": self.effort}
         if self.show_thinking:
             reasoning["summary"] = "auto"
         started = False

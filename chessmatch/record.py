@@ -8,6 +8,8 @@ from pathlib import Path
 import chess
 import chess.pgn
 
+from chessmatch.config import DEFAULT_EFFORT
+
 GAMES = Path(__file__).resolve().parent.parent / "games"
 
 
@@ -33,6 +35,7 @@ class Record:
     white: str  # keys from config.MODELS, or "practice"
     black: str
     budget: float | None  # None means no limit
+    effort: str = DEFAULT_EFFORT  # the same for both sides, for the whole game
     status: str = "playing"  # playing, paused or finished
     pause_reason: str = ""
     winner: str | None = None
@@ -73,6 +76,7 @@ class Record:
         game.headers["White"] = names["white"]
         game.headers["Black"] = names["black"]
         game.headers["Result"] = self.score
+        game.headers["Effort"] = self.effort
         if self.reason:
             game.headers["Termination"] = self.reason
         node = game

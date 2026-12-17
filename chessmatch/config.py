@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 
 DEFAULT_BUDGET = 100.0
+EFFORTS = ("low", "medium", "high", "xhigh", "max")  # both providers use these names
+DEFAULT_EFFORT = "high"
 MAX_TRIES = 3  # bad moves allowed in one turn before the player forfeits
 MAX_OUTPUT_TOKENS = 128_000  # the most either model can produce in one answer
 
@@ -24,7 +26,6 @@ class Model:
     name: str
     provider: str
     model_id: str
-    effort: str
     # Dollars per million tokens.
     input_price: float
     cache_read_price: float
@@ -41,6 +42,6 @@ class Model:
 
 
 MODELS = {
-    "fable": Model("fable", "Fable 5.2", "anthropic", "claude-fable-5-2", "max", 8, 0.20, 10, 40),
-    "astra": Model("astra", "Astra 6.3", "openai", "gpt-6.3-astra", "max", 8, 0.40, 10, 40),
+    "fable": Model("fable", "Fable 5.2", "anthropic", "claude-fable-5-2", 8, 0.20, 10, 40),
+    "astra": Model("astra", "Astra 6.3", "openai", "gpt-6.3-astra", 8, 0.40, 10, 40),
 }

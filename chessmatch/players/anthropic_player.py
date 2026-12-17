@@ -9,8 +9,9 @@ from chessmatch.prompts import ANSWER_SCHEMA
 
 
 class AnthropicPlayer:
-    def __init__(self, model: Model, client: anthropic.Anthropic | None = None):
+    def __init__(self, model: Model, effort: str, client: anthropic.Anthropic | None = None):
         self.model = model
+        self.effort = effort
         self.client = client or anthropic.Anthropic()
 
     def ask(self, turn: Turn, on_thinking) -> Answer:
@@ -25,7 +26,7 @@ class AnthropicPlayer:
                 messages=[{"role": "user", "content": turn.prompt}],
                 thinking={"type": "adaptive", "display": "summarized"},
                 output_config={
-                    "effort": self.model.effort,
+                    "effort": self.effort,
                     "format": {"type": "json_schema", "schema": ANSWER_SCHEMA},
                 },
             ) as stream:
