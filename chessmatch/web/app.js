@@ -90,7 +90,7 @@ function dialFace() {
   const ticks = Array.from({ length: 12 }, (_, i) =>
     `<line class="tick" x1="50" y1="6" x2="50" y2="${i % 3 ? 11 : 15}" transform="rotate(${i * 30} 50 50)"/>`).join("");
   return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="face" cx="50" cy="50" r="48"/>${ticks}
-    <path class="star" d="M50 26l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>
+    <path class="star" d="M50 63l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>
     <line class="hand hour" x1="50" y1="54" x2="50" y2="28" stroke-width="4.5"/>
     <line class="hand minute" x1="50" y1="56" x2="50" y2="14" stroke-width="2.5"/>
     <circle cx="50" cy="50" r="3.5" fill="#17264a"/></svg>`;
@@ -112,7 +112,7 @@ function drawClocks() {
     dial.classList.toggle("running", running);
     dial.querySelector(".minute").setAttribute("transform", `rotate(${(seconds / 3600) * 360} 50 50)`);
     dial.querySelector(".hour").setAttribute("transform", `rotate(${(seconds / 43200) * 360} 50 50)`);
-    dial.querySelector(".star").setAttribute("transform", `rotate(${Math.floor(seconds) * 45} 50 35)`);
+    dial.querySelector(".star").setAttribute("transform", `rotate(${Math.floor(seconds) * 45} 50 72)`);
     dial.querySelector("time").textContent = clockText(seconds);
     dial.querySelector("strong").textContent = game.names[side];
     dial.querySelector("span").textContent = `${side === "white" ? "White" : "Black"}, $${game.cost[side].toFixed(2)}`;
