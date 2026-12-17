@@ -37,7 +37,7 @@ header { margin-bottom: 20px; }
 
 main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(360px, 440px);
+  grid-template-columns: clamp(420px, 100vh - 220px, 100% - 400px) minmax(360px, 1fr);
   gap: 40px;
   align-items: start;
 }
@@ -48,8 +48,7 @@ main {
 
 #board {
   position: relative;
-  width: min(100%, calc(100vh - 220px));
-  min-width: min(100%, 420px);
+  width: 100%;
   aspect-ratio: 1;
   border: 14px solid var(--vinyl-light);
   background: conic-gradient(var(--vinyl) 25%, var(--vinyl-light) 0 50%, var(--vinyl) 0 75%, var(--vinyl-light) 0) 0 0 / 25% 25%;
@@ -171,7 +170,7 @@ td button:focus-visible { outline-offset: -3px; }
   body { padding: 16px; }
   h1 { font-size: 24px; }
   main { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  #board { width: 100%; min-width: 0; border-width: 8px; }
+  #board { border-width: 8px; }
   .sheet { max-height: none; }
   .keys span { display: none; }
 }
