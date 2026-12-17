@@ -179,7 +179,7 @@ function drawMove(index) {
     `Took ${duration(move.seconds)}, ${move.output_tokens.toLocaleString()} tokens and $${move.cost.toFixed(2)}.`;
   $("move-tries").replaceChildren(...move.bad_tries.map((attempt) => {
     const item = document.createElement("li");
-    item.textContent = `First tried ${attempt.move}. ${attempt.problem}`;
+    item.textContent = `Rejected: ${attempt.problem}`;
     return item;
   }));
   const thinking = $("move-thinking");
