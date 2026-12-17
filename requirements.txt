@@ -1,0 +1,5 @@
+anthropic
+openai
+chess
+python-dotenv
+pytest
