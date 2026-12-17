@@ -4,10 +4,15 @@ Two language models play one real game of chess. You watch it live in a browser.
 
 ## Players
 
-| Name    | Model             | Effort | Price per 1M tokens (input / output) |
-|---------|-------------------|--------|--------------------------------------|
-| `fable` | `claude-fable-5-2`| `max`  | $8 / $40                             |
-| `astra` | `gpt-6.3-astra`   | `max`  | $8 / $40                             |
+| Name    | Model             | Price per 1M tokens (input / output) |
+|---------|-------------------|--------------------------------------|
+| `fable` | `claude-fable-5-2`| $8 / $40                             |
+| `astra` | `gpt-6.3-astra`   | $8 / $40                             |
+
+Both play at `high` effort by default. The two companies use the same names for
+their levels but set them separately, so the same name doesn't mean the same
+amount of thinking. Each move saves its time, tokens and cost, so you can compare
+those too.
 
 Game 1: Fable is White, Astra is Black. Game 2 swaps them with a flag.
 
@@ -41,7 +46,7 @@ meaningless.
 
 | File                 | Job                                                     |
 |----------------------|---------------------------------------------------------|
-| `chessmatch/config.py`  | Model names, effort and prices                       |
+| `chessmatch/config.py`  | Model names, prices and defaults                     |
 | `chessmatch/referee.py` | Board, move checking, results                        |
 | `chessmatch/prompts.py` | What a model is told each turn                       |
 | `chessmatch/record.py`  | Saves and loads a game (`.json` and `.pgn`)          |
