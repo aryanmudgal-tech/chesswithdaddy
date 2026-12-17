@@ -1,0 +1,11 @@
+[Event "Chess With Daddy"]
+[Site "?"]
+[Date "2026.12.17"]
+[Round "1"]
+[White "Astra 6.3"]
+[Black "Fable 5.2"]
+[Result "1-0"]
+[Effort "high"]
+[Termination "checkmate"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Na5 10. Bc2 c5 11. d4 Qc7 12. Nbd2 cxd4 13. cxd4 Nc6 14. Nb3 a5 15. Be3 a4 16. Nbd2 Bd7 17. Rc1 Qb7 18. d5 Nb4 19. Bb1 Rfc8 20. a3 Na6 21. Qe2 Bd8 22. Bd3 Bb6 23. Bxb5 Rxc1 24. Rxc1 Bxb5 25. Qxb5 Rb8 26. Rc6 Bxe3 27. Qxb7 Rxb7 28. Rc8+ Ne8 29. Rxe8# 1-0
