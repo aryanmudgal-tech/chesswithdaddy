@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess With Daddy</title>
+  <link rel="icon" href="/pieces/K.svg">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1 id="headline">Setting up the board</h1>
+    <p id="subline"></p>
+  </header>
+
+  <main>
+    <section class="play" aria-label="Board">
+      <div id="board" role="img" aria-label="Chess board"></div>
+      <article id="move" hidden>
+        <h2 id="move-title"></h2>
+        <p id="move-comment"></p>
+        <p id="move-facts"></p>
+        <ul id="move-tries"></ul>
+        <details id="move-thinking">
+          <summary>Read its thinking</summary>
+          <p></p>
+        </details>
+      </article>
+    </section>
+
+    <section class="side" aria-label="Match">
+      <div class="clock">
+        <div class="dial" id="dial-white"></div>
+        <div class="dial" id="dial-black"></div>
+      </div>
+
+      <div id="live" hidden>
+        <h2 id="live-title"></h2>
+        <p id="live-text" tabindex="0"></p>
+      </div>
+
+      <div class="sheet">
+        <table>
+          <thead>
+            <tr><th scope="col">Move</th><th scope="col" id="sheet-white">White</th><th scope="col" id="sheet-black">Black</th></tr>
+          </thead>
+          <tbody id="moves"></tbody>
+        </table>
+        <p id="result" hidden></p>
+      </div>
+      <p class="keys">
+        <button type="button" id="latest" hidden>Back to the latest move</button>
+        <span>Use the left and right arrow keys to step through the game.</span>
+      </p>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
