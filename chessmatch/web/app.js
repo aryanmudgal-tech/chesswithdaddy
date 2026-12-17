@@ -128,6 +128,11 @@ function duration(seconds) {
   return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
 }
 
+// Thinking summaries mark their headings with asterisks.
+function plain(text) {
+  return text.replaceAll("**", "").trim();
+}
+
 function drawHeadline() {
   const { status, names, turn, winner, reason } = game;
   let headline;
@@ -157,7 +162,7 @@ function drawLive() {
   $("live-title").textContent = `${game.names[game.turn]} is thinking`;
   const box = $("live-text");
   const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 24;
-  const text = game.thinking.trim() || "Nothing to show yet. A summary appears here if the provider shares one.";
+  const text = plain(game.thinking) || "Nothing to show yet. A summary appears here if the provider shares one.";
   if (box.textContent !== text) {
     box.textContent = text;
     if (atEnd) box.scrollTop = box.scrollHeight;
@@ -179,7 +184,7 @@ function drawMove(index) {
   }));
   const thinking = $("move-thinking");
   thinking.hidden = !move.thinking;
-  thinking.querySelector("p").textContent = move.thinking;
+  thinking.querySelector("p").textContent = plain(move.thinking);
 }
 
 // Scoresheet
