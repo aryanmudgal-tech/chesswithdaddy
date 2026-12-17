@@ -1,0 +1,54 @@
+# Chess With Daddy
+
+Two of the strongest AI models play a full game of chess, and you watch it live in your browser.
+
+Game 1 is Claude Fable 5.2 (White) against GPT-6.3 Astra (Black), both thinking at `max` effort.
+
+## Set up
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env
+```
+
+Paste your Anthropic and OpenAI keys into `.env`. Git ignores that file.
+
+## Play
+
+| Command | What it does |
+|---|---|
+| `.venv/bin/python play.py --check` | Tests both keys for free |
+| `.venv/bin/python play.py --practice` | Free game between two simple stand-ins |
+| `.venv/bin/python play.py` | Fable as White, Astra as Black |
+| `.venv/bin/python play.py --white astra` | The same match with colours swapped |
+| `.venv/bin/python play.py --resume` | Carries on the latest paused game |
+| `.venv/bin/python play.py --watch` | Looks back at the latest saved game |
+
+Press Ctrl+C once to pause after the current move. Press it twice to stop at once.
+
+## Rules
+
+- The models see the position, the moves so far and their own notes. They get no list of legal moves and no engine.
+- Three illegal moves in one turn forfeit the game.
+- A network error or a refused answer never counts against a player. The game pauses instead.
+
+## Cost
+
+Both models cost $8 per million input tokens and $40 per million output tokens, and thinking counts as output.
+One move can cost up to about $5. The game pauses at $100 unless you pass `--budget` or `--no-limit`.
+
+## Saved games
+
+Every game is saved in `games/` after each move. The `.pgn` file opens in any chess program, including the free
+analysis board on Lichess. The `.json` file also has each model's comments, notes, thinking summary and cost.
+
+## Tests
+
+```bash
+.venv/bin/pytest
+```
+
+The tests use simulated replies, so they cost nothing.
+
+Chess rules and piece drawings come from [python-chess](https://github.com/niklasf/python-chess) (GPL-3.0).
