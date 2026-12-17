@@ -144,7 +144,7 @@ function drawHeadline() {
   document.title = `${headline} | Chess With Daddy`;
 
   const limit = game.budget === null ? "with no limit" : `of a $${game.budget.toFixed(2)} limit`;
-  const parts = [`$${game.spent.toFixed(2)} spent ${limit}.`];
+  const parts = [`Both players think at ${game.effort} effort. $${game.spent.toFixed(2)} spent ${limit}.`];
   if (game.unpriced_calls) {
     const calls = game.unpriced_calls === 1 ? "1 interrupted call is" : `${game.unpriced_calls} interrupted calls are`;
     parts.push(`${calls} not included, so the real bill may be higher.`);
