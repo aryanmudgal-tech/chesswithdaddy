@@ -50,7 +50,7 @@ main {
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  border: 14px solid var(--vinyl-light);
+  border: 22px solid var(--vinyl-light);
   background: conic-gradient(var(--vinyl) 25%, var(--vinyl-light) 0 50%, var(--vinyl) 0 75%, var(--vinyl-light) 0) 0 0 / 25% 25%;
   box-shadow: 0 1px 2px rgb(23 38 74 / .35);
 }
@@ -59,9 +59,9 @@ main {
 .piece { z-index: 2; }
 .mark { background: var(--marked); opacity: .6; }
 .mark.check { background: var(--flag); opacity: .75; }
-.label { z-index: 1; padding: 2px 4px; font-size: 12px; font-weight: 600; line-height: 1; color: var(--vinyl); }
-.label.on-dark { color: var(--vinyl-light); }
-.label.file { display: flex; align-items: flex-end; justify-content: flex-end; }
+.label { display: grid; place-items: center; font-size: 12px; font-weight: 600; line-height: 1; color: var(--vinyl); }
+.label.rank { width: 22px; margin-left: -22px; }
+.label.file { height: 22px; margin-top: 12.5%; }
 
 /* The move on show. The players' own words are set in a serif. */
 
@@ -170,7 +170,7 @@ td button:focus-visible { outline-offset: -3px; }
   body { padding: 16px; }
   h1 { font-size: 24px; }
   main { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  #board { border-width: 8px; }
+  #board { border-width: 22px; }
   .sheet { max-height: none; }
   .keys span { display: none; }
 }

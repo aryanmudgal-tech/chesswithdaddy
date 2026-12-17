@@ -49,10 +49,8 @@ function drawBoard(index) {
   board.replaceChildren();
 
   for (let i = 0; i < 8; i++) {
-    const rank = place(make("div", `label ${i % 2 ? "" : "on-dark"}`), `a${i + 1}`);
-    rank.textContent = i + 1;
-    const file = place(make("div", `label file ${i % 2 ? "" : "on-dark"}`), `${"abcdefgh"[i]}1`);
-    file.textContent = "abcdefgh"[i];
+    place(make("div", "label rank"), `a${i + 1}`).textContent = i + 1;
+    place(make("div", "label file"), `${"abcdefgh"[i]}1`).textContent = "abcdefgh"[i];
   }
 
   const pieces = piecesIn(move ? move.fen : START);
