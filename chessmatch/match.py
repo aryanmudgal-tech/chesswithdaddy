@@ -22,7 +22,7 @@ class Pause(Exception):
 
 
 def player_names(record: Record) -> dict[str, str]:
-    return {s: MODELS[k].name if k in MODELS else "Practice player"
+    return {s: MODELS[k].name if k in MODELS else f"Practice {s.title()}"
             for s, k in (("white", record.white), ("black", record.black))}
 
 
