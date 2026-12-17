@@ -25,11 +25,19 @@ def test_budget_options():
 
 
 @pytest.mark.parametrize(
-    "args", [["--budget", "0"], ["--budget", "5", "--no-limit"], ["--resume", "--white", "astra"], ["--practice", "--check"]]
+    "args", [["--budget", "0"], ["--budget", "5", "--no-limit"], ["--resume", "--white", "astra"], ["--resume", "--effort", "max"], ["--effort", "extreme"], ["--practice", "--check"]]
 )
 def test_rejects_options_that_make_no_sense(args, capsys):
     with pytest.raises(SystemExit):
         play.read_options(args)
+
+
+def test_effort_is_high_unless_chosen_and_reaches_both_players(monkeypatch):
+    assert play.new_record(play.read_options([])).effort == "high"
+    record = play.new_record(play.read_options(["--effort", "medium"]))
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
+    assert {play.make_player(key, record.effort).effort for key in ("fable", "astra")} == {"medium"}
 
 
 def test_practice_games_are_kept_out_of_git():

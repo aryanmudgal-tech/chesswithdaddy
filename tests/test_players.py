@@ -64,7 +64,7 @@ def error(status, kind, message, **extra):
 def claude(*replies):
     provider = Provider(*replies)
     client = anthropic.Anthropic(api_key="test", http_client=provider.http(), max_retries=0)
-    return AnthropicPlayer(MODELS["fable"], client), provider
+    return AnthropicPlayer(MODELS["fable"], "high", client), provider
 
 
 CLAUDE_START = {
@@ -103,7 +103,7 @@ def test_claude_plays_a_move():
 
     sent = provider.requests[0]
     assert sent["model"] == "claude-fable-5-2"
-    assert sent["output_config"]["effort"] == "max"
+    assert sent["output_config"]["effort"] == "high"
     assert sent["max_tokens"] == 128_000
     assert "fallbacks" not in sent
 
@@ -140,7 +140,7 @@ def test_claude_overloaded_midway_is_retried():
 def astra(*replies):
     provider = Provider(*replies)
     client = openai.OpenAI(api_key="test", http_client=provider.http(), max_retries=0)
-    return OpenAIPlayer(MODELS["astra"], client), provider
+    return OpenAIPlayer(MODELS["astra"], "high", client), provider
 
 
 def astra_reply(status="completed", content=None, **extra):
@@ -172,7 +172,7 @@ def test_astra_plays_a_move():
 
     sent = provider.requests[0]
     assert sent["model"] == "gpt-6.3-astra"
-    assert sent["reasoning"] == {"effort": "max", "summary": "auto"}
+    assert sent["reasoning"] == {"effort": "high", "summary": "auto"}
     assert sent["max_output_tokens"] == 128_000
 
 

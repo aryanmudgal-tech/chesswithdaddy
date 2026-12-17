@@ -3,10 +3,9 @@ import pytest
 from chessmatch.config import MODELS, Usage
 
 
-def test_the_two_models_are_set_to_max_effort():
+def test_the_two_models():
     assert MODELS["fable"].model_id == "claude-fable-5-2"
     assert MODELS["astra"].model_id == "gpt-6.3-astra"
-    assert {m.effort for m in MODELS.values()} == {"max"}
 
 
 def test_cost_counts_every_kind_of_token():
