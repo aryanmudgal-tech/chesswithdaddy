@@ -1,0 +1,181 @@
+/* A tournament table: vinyl board, wooden clock, yellow carbon-copy scoresheet. */
+:root {
+  --table: #dce3e7;
+  --ink: #17264a;
+  --ink-soft: #52607d;
+  --vinyl: #3d7b5a;
+  --vinyl-light: #eef0e1;
+  --paper: #f9eca0;
+  --paper-line: #cdbb55;
+  --walnut: #5a3826;
+  --flag: #c2281d;
+  --marked: #e8c33c;
+
+  color-scheme: light;
+  font: 16px/1.5 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0 auto;
+  padding: 24px 32px 40px;
+  max-width: 1320px;
+  background: var(--table);
+  color: var(--ink);
+}
+
+h1, h2, p { margin: 0; }
+h1 { font-size: 30px; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: 17px; font-weight: 600; }
+:focus-visible { outline: 3px solid var(--flag); outline-offset: 2px; }
+
+header { margin-bottom: 20px; }
+#subline { color: var(--ink-soft); }
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 440px);
+  gap: 40px;
+  align-items: start;
+}
+
+/* Board */
+
+.play { display: grid; gap: 20px; justify-items: start; }
+
+#board {
+  position: relative;
+  width: min(100%, calc(100vh - 220px));
+  min-width: min(100%, 420px);
+  aspect-ratio: 1;
+  border: 14px solid var(--vinyl-light);
+  background: conic-gradient(var(--vinyl) 25%, var(--vinyl-light) 0 50%, var(--vinyl) 0 75%, var(--vinyl-light) 0) 0 0 / 25% 25%;
+  box-shadow: 0 1px 2px rgb(23 38 74 / .35);
+}
+
+.piece, .mark, .label { position: absolute; width: 12.5%; height: 12.5%; }
+.piece { z-index: 2; }
+.mark { background: var(--marked); opacity: .6; }
+.mark.check { background: var(--flag); opacity: .75; }
+.label { z-index: 1; padding: 2px 4px; font-size: 12px; font-weight: 600; line-height: 1; color: var(--vinyl); }
+.label.on-dark { color: var(--vinyl-light); }
+.label.file { display: flex; align-items: flex-end; justify-content: flex-end; }
+
+/* The move on show. The players' own words are set in a serif. */
+
+#move { display: grid; gap: 6px; max-width: 62ch; }
+#move-comment, #move-thinking p, #live-text { font-family: "Iowan Old Style", Charter, Georgia, serif; line-height: 1.55; }
+#move-comment { font-size: 20px; }
+#move-facts { font-size: 14px; color: var(--ink-soft); }
+#move-tries { margin: 0; padding-left: 18px; font-size: 14px; color: var(--flag); }
+#move-tries:empty { display: none; }
+summary { cursor: pointer; font-size: 14px; width: fit-content; }
+#move-thinking p { margin-top: 8px; white-space: pre-wrap; }
+
+/* Clock */
+
+.side { display: grid; gap: 20px; }
+
+.clock {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 18px 18px 14px;
+  background: var(--walnut);
+  border-radius: 10px 10px 4px 4px;
+  color: #fff;
+}
+
+.dial { position: relative; text-align: center; }
+.dial svg { display: block; width: 100%; max-width: 160px; margin: 0 auto 8px; }
+.dial strong { display: block; font-weight: 600; line-height: 1.3; }
+.dial span { display: block; font-size: 14px; }
+.dial time { display: block; font-size: 22px; font-weight: 500; line-height: 1.3; }
+
+/* The buttons on top. Pressing yours starts the other player's clock. */
+.dial::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 18px);
+  width: 34px;
+  height: 6px;
+  margin-left: -17px;
+  background: #d8b25a;
+  border-radius: 3px 3px 0 0;
+  transition: height .2s;
+}
+.dial.running::before { height: 16px; }
+
+.face { fill: #fff; }
+.tick { stroke: var(--ink); stroke-width: 1.5; }
+.hand { stroke: var(--ink); stroke-linecap: round; }
+.star { fill: var(--flag); opacity: 0; }
+.running .star { opacity: 1; }
+
+/* Thinking right now */
+
+#live-text { max-height: 11em; overflow-y: auto; white-space: pre-wrap; }
+
+/* Scoresheet */
+
+.sheet {
+  max-height: 46vh;
+  overflow-y: auto;
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgb(23 38 74 / .35);
+}
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th, td { padding: 0; border-bottom: 1px solid var(--paper-line); text-align: left; }
+th { position: sticky; top: 0; z-index: 1; padding: 8px 10px; background: var(--paper); font-size: 14px; font-weight: 600; }
+th + th, td + td { border-left: 1px solid var(--paper-line); }
+th:first-child { width: 62px; }
+tbody th { position: static; font-weight: 400; color: var(--ink-soft); padding: 4px 10px; }
+
+td button {
+  display: block;
+  width: 100%;
+  padding: 4px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+td button:hover { background: rgb(23 38 74 / .08); }
+td button[aria-current] { background: var(--ink); color: #fff; }
+td button small { margin-left: 6px; font-weight: 400; color: var(--flag); }
+td button[aria-current] small { color: inherit; }
+td button:focus-visible { outline-offset: -3px; }
+#result { padding: 8px 10px; font-weight: 600; }
+
+.keys { font-size: 14px; color: var(--ink-soft); }
+#latest {
+  margin-right: 8px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  body { padding: 16px; }
+  h1 { font-size: 24px; }
+  main { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  #board { width: 100%; min-width: 0; border-width: 8px; }
+  .sheet { max-height: none; }
+  .keys span { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dial::before { transition: none; }
+}
