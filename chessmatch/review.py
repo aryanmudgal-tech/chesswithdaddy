@@ -12,6 +12,8 @@ Winning chance is the Lichess formula already used for the grades. The bands fol
 the expected-points bands chess.com publishes for its own reviews.
 """
 
+import re
+
 import chess
 
 VALUES = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9, chess.KING: 100}
@@ -74,3 +76,74 @@ def label_moves(
         labels.append(label)
         board.push(played)
     return labels
+
+
+SAN = re.compile(r"^([NBRQK])?([a-h])?([1-8])?(x)?([a-h][1-8])(=[NBRQ])?[+#]?[!?]*$")
+
+
+def ghost(board: chess.Board, san: str) -> dict | None:
+    """Where a rejected move tried to go, and why it couldn't, for showing it as a ghost.
+
+    Only the geometry is used: a piece of the right kind that lines up with the target.
+    Returns None when no such piece exists, or for castling.
+    """
+    found = SAN.match(san.strip())
+    if not found:
+        return None
+    letter, file, rank, takes, target, _promotion = found.groups()
+    kind = chess.PIECE_SYMBOLS.index(letter.lower()) if letter else chess.PAWN
+    to = chess.parse_square(target)
+    sources = [
+        square
+        for square in board.pieces(kind, board.turn)
+        if (file is None or chess.square_file(square) == "abcdefgh".index(file))
+        and (rank is None or chess.square_rank(square) == int(rank) - 1)
+        and reaches(kind, board.turn, square, to, bool(takes))
+    ]
+    if not sources:
+        return None
+    start = min(sources, key=lambda square: chess.square_distance(square, to))
+    return {
+        "san": san,
+        "from": chess.square_name(start),
+        "to": target,
+        "piece": board.piece_at(start).symbol(),
+        "reason": why(board, start, to, kind),
+    }
+
+
+def reaches(kind: int, color: bool, start: int, to: int, takes: bool) -> bool:
+    files, ranks = chess.square_file(to) - chess.square_file(start), chess.square_rank(to) - chess.square_rank(start)
+    if start == to:
+        return False
+    if kind == chess.KNIGHT:
+        return {abs(files), abs(ranks)} == {1, 2}
+    if kind == chess.KING:
+        return max(abs(files), abs(ranks)) == 1
+    straight, diagonal = files == 0 or ranks == 0, abs(files) == abs(ranks)
+    if kind == chess.ROOK:
+        return straight
+    if kind == chess.BISHOP:
+        return diagonal
+    if kind == chess.QUEEN:
+        return straight or diagonal
+    forward = 1 if color == chess.WHITE else -1
+    if takes:
+        return abs(files) == 1 and ranks == forward
+    home = 1 if color == chess.WHITE else 6
+    return files == 0 and (ranks == forward or (ranks == 2 * forward and chess.square_rank(start) == home))
+
+
+def why(board: chess.Board, start: int, to: int, kind: int) -> str:
+    blockers = chess.SquareSet(chess.between(start, to)) & board.occupied
+    if kind != chess.KNIGHT and blockers:
+        square = min(blockers, key=lambda s: chess.square_distance(s, start))
+        return f"the {chess.piece_name(board.piece_type_at(square))} on {chess.square_name(square)} is in the way"
+    occupant = board.piece_at(to)
+    if occupant and occupant.color == board.turn:
+        return f"your own {chess.piece_name(occupant.piece_type)} is on {chess.square_name(to)}"
+    if occupant and kind == chess.PAWN and chess.square_file(start) == chess.square_file(to):
+        return f"{chess.square_name(to)} is taken"
+    if board.is_pseudo_legal(chess.Move(start, to)):
+        return "the king would be in check"
+    return "not a legal move"

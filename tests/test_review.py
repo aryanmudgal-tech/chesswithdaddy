@@ -99,3 +99,34 @@ def test_letting_a_winning_chance_slip_after_a_blunder_is_a_miss():
 def test_no_miss_when_the_blunder_left_the_game_level():
     moves = [graded("e4", "d4", 80, 50), graded("Nf6", "e5", 50, 25)]
     assert review.label_moves(moves, ucis("e4", "Nf6"), 0, {}) == ["blunder", "blunder"]
+
+
+# Where an illegal move tried to go, for the bloopers
+
+GAME_1_MOVE_23 = "2r2rk1/3nbppp/3n4/4pPP1/1pB1P3/1P1QB3/1PK4P/q1NR3R b - - 2 23"
+GAME_1_MOVE_52 = "2K5/6pk/3Q1p2/3RpP2/3bP3/7p/8/8 w - - 0 52"
+
+
+def test_a_pawn_pushed_onto_a_taken_square():
+    assert review.ghost(chess.Board(GAME_1_MOVE_23), "e4") == {
+        "san": "e4", "from": "e5", "to": "e4", "piece": "p", "reason": "e4 is taken"}
+
+
+def test_a_rook_sliding_through_a_piece():
+    assert review.ghost(chess.Board(GAME_1_MOVE_52), "Rd3") == {
+        "san": "Rd3", "from": "d5", "to": "d3", "piece": "R", "reason": "the bishop on d4 is in the way"}
+
+
+def test_a_move_onto_your_own_piece():
+    ghost = review.ghost(chess.Board(), "Nd2")
+    assert (ghost["from"], ghost["reason"]) == ("b1", "your own pawn is on d2")
+
+
+def test_a_move_that_leaves_the_king_in_check():
+    board = chess.Board("4k3/8/8/8/8/8/4R3/4K2r w - - 0 1")
+    assert review.ghost(board, "Re3")["reason"] == "the king would be in check"
+
+
+@pytest.mark.parametrize("san", ["Ke9", "O-O", "Nf3", "hello"])
+def test_moves_with_no_piece_to_make_them_have_no_ghost(san):
+    assert review.ghost(chess.Board(GAME_1_MOVE_52), san) is None
