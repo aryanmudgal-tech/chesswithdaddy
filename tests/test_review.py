@@ -55,6 +55,16 @@ def test_an_even_trade_is_not_a_sacrifice():
     assert not sacrifice("4k3/8/8/8/8/8/r7/R3K3 w - - 0 1", "Rxa2")
 
 
+def test_a_piece_whose_capture_loses_more_back_is_not_a_sacrifice():
+    # Game 1, move 26: Qxc4 can be taken by the knight, but then Rxa1 wins Black's queen.
+    assert not sacrifice("5rk1/4bppp/3n4/4pPP1/1pr1P3/1P1Q4/1PK1N2P/q2R3R w - - 0 26", "Qxc4")
+
+
+def test_a_piece_that_cannot_legally_be_taken_is_not_a_sacrifice():
+    # The bishop on b5 pins the knight on d7 to its king, so the queen on c5 is safe.
+    assert not sacrifice("4k3/3n4/8/1B6/8/8/8/2Q3K1 w - - 0 1", "Qc5")
+
+
 def test_pawn_moves_are_never_sacrifices():
     assert not sacrifice("4k3/8/4p3/8/8/8/3P4/4K3 w - - 0 1", "d4")
 
@@ -262,3 +272,18 @@ def test_captions_name_the_book_length_and_a_clean_finish():
     captions = review.build_review(record, grades, labels, 4, {})["captions"]
     assert captions[0]["text"] == "2 moves of grandmaster theory"
     assert any(c["text"] == "Out of the book" for c in captions)
+
+
+def test_an_expensive_error_gets_a_caption_with_its_price():
+    record, grades = small_game(*ITALIAN)
+    record.moves[4].cost, record.moves[4].seconds = 2.43, 659
+    labels = ["book"] * 4 + ["blunder", "best", "best"]
+    captions = review.build_review(record, grades, labels, 4, {})["captions"]
+    assert any(c["text"] == "Fable 5.2 thinks for 11 minutes, spends $2.43, and blunders" for c in captions)
+
+
+def test_a_cheap_error_gets_no_price_caption():
+    record, grades = small_game(*ITALIAN)
+    labels = ["book"] * 4 + ["blunder", "best", "best"]
+    captions = review.build_review(record, grades, labels, 4, {})["captions"]
+    assert not any("spends" in c["text"] for c in captions)

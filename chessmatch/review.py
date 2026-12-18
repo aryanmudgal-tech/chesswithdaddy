@@ -31,21 +31,35 @@ def band(drop: float, is_best: bool) -> str:
 
 
 def sacrifices(board: chess.Board, move: chess.Move) -> bool:
-    """Does the move leave the moved piece where it can be taken at a loss?"""
+    """Does the move leave the moved piece where it can be taken at a loss?
+
+    A piece only counts as given up if the opponent can legally take it and the
+    mover can't at once win back at least as much, for example by taking a queen.
+    """
     piece = board.piece_at(move.from_square)
     if piece is None or piece.piece_type in (chess.PAWN, chess.KING):
         return False
     captured = board.piece_at(move.to_square)
-    if VALUES[piece.piece_type] - (VALUES[captured.piece_type] if captured else 0) <= 0:
+    gained = VALUES[captured.piece_type] if captured else 0
+    if VALUES[piece.piece_type] - gained <= 0:
         return False
     after = board.copy(stack=False)
     after.push(move)
     attackers = after.attackers(not piece.color, move.to_square)
-    if not attackers:
-        return False
     cheaper = any(VALUES[after.piece_type_at(square)] < VALUES[piece.piece_type] for square in attackers)
     defended = bool(after.attackers(piece.color, move.to_square))
-    return cheaper or not defended
+    if not attackers or not (cheaper or not defended):
+        return False
+    takes = [reply for reply in after.legal_moves if reply.to_square == move.to_square]
+    return any(gained - VALUES[piece.piece_type] + best_capture(after, reply) < 0 for reply in takes)
+
+
+def best_capture(board: chess.Board, reply: chess.Move) -> int:
+    """After the opponent plays reply, the most the mover can take back in one move."""
+    after = board.copy(stack=False)
+    after.push(reply)
+    values = [VALUES[after.piece_type_at(m.to_square)] for m in after.legal_moves if after.piece_type_at(m.to_square)]
+    return max(values, default=0)
 
 
 def label_moves(
@@ -161,6 +175,8 @@ REVIEW = 10.0
 ERRORS = ("inaccuracy", "mistake", "blunder", "miss")
 TURNING_POINTS = ("mistake", "blunder", "miss", "great", "brilliant")
 COSTLY = 1.0  # dollars: a move this dear is held on screen too
+DOES = {"inaccuracy": "plays an inaccuracy", "mistake": "makes a mistake", "blunder": "blunders",
+        "miss": "misses the punishment"}
 SLOW_AFTER_LAST_ERROR = 6  # plies
 FULL_NAMES = {"fable": "Claude Fable 5.2", "astra": "GPT-6.3 Astra"}
 
@@ -276,6 +292,13 @@ def captions(moves, timeline, book_plies, winner, names) -> list[dict]:
     slow = [e for e in timeline if e.get("pace") == "slow"]
     if slow:
         found.append({"text": "Out of the book", "start": slow[0]["start"], "end": slow[0]["end"]})
+    for event in slow:
+        move = moves[event["ply"]]
+        if move["label"] in ERRORS and move["cost"] >= COSTLY:
+            minutes = round(move["seconds"] / 60)
+            found.append({"text": f"{names[move['side']]} thinks for {minutes} minutes, spends ${move['cost']:.2f}, "
+                                  f"and {DOES[move['label']]}",
+                          "start": event["start"], "end": event["end"]})
     fast = [e for e in timeline if e.get("pace") == "fast"]
     if fast and winner:
         clean = all(moves[e["ply"]]["label"] not in ERRORS for e in fast if moves[e["ply"]]["side"] == winner)
