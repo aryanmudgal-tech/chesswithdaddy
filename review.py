@@ -22,6 +22,8 @@ def read_options(args: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("game", help="the game to review, for example 2026-12-17-152606-fable-vs-astra")
     parser.add_argument("--depth", type=int, default=grade_command.DEFAULT_DEPTH,
                         help=f"how deep Stockfish looks for the second choice (default: {grade_command.DEFAULT_DEPTH})")
+    parser.add_argument("--seconds", type=float, default=10.0,
+                        help="most time Stockfish spends on one position (default: 10)")
     parser.add_argument("--engine", metavar="PATH", help="where the Stockfish program is (default: the one on your PATH)")
     return parser.parse_args(args)
 
@@ -33,17 +35,22 @@ def load_grades(game_id: str, folder: Path = grade.GRADES) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def second_gaps(record: Record, grades: dict, book_plies: int, two_lines: TwoLines) -> dict[int, float]:
+def second_gaps(record: Record, grades: dict, book_plies: int, two_lines: TwoLines,
+                progress=lambda done, total: None) -> dict[int, float]:
     """Where the played move was the engine's top choice, how much worse its second choice was.
 
     Only those positions can hold a great move, so only those are looked at again.
     """
-    board, gaps = chess.Board(), {}
+    board, positions = chess.Board(), {}
     for ply, (move, graded) in enumerate(zip(record.moves, grades["moves"])):
         if ply >= book_plies and graded["san"] == graded["best"] and board.legal_moves.count() > 1:
-            first, second = two_lines(board)
-            gaps[ply] = round(grade.win_chance(first) - grade.win_chance(second), 1)
+            positions[ply] = board.copy(stack=False)
         board.push_uci(move.uci)
+    gaps = {}
+    for done, (ply, position) in enumerate(positions.items(), start=1):
+        first, second = two_lines(position)
+        gaps[ply] = round(grade.win_chance(first) - grade.win_chance(second), 1)
+        progress(done, len(positions))
     return gaps
 
 
@@ -67,7 +74,10 @@ def cached_gaps(record: Record, grades: dict, book_plies: int, options: argparse
     with chess.engine.SimpleEngine.popen_uci(grade_command.find_engine(options.engine)) as engine:
         engine.configure({"Threads": max(1, (os.cpu_count() or 2) - 2), "Hash": 256})
         print("Checking Stockfish's second choice wherever the top move was played...", flush=True)
-        gaps = second_gaps(record, grades, book_plies, stockfish_two_lines(engine, chess.engine.Limit(depth=options.depth)))
+        limit = chess.engine.Limit(depth=options.depth, time=options.seconds)
+        gaps = second_gaps(record, grades, book_plies, stockfish_two_lines(engine, limit),
+                           lambda done, total: print(f"\r  {done} of {total} positions", end="", flush=True))
+        print()
     folder.mkdir(parents=True, exist_ok=True)
     saved = {"depth": options.depth, "book_plies": book_plies, "gaps": gaps}
     path.write_text(json.dumps(saved, indent=2) + "\n", encoding="utf-8")
