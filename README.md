@@ -44,6 +44,22 @@ One move can cost up to about $5. The game pauses at $100 unless you pass `--bud
 Every game is saved in `games/` after each move. The `.pgn` file opens in any chess program, including the free
 analysis board on Lichess. The `.json` file also has each model's comments, notes, thinking summary and cost.
 
+## Grade the games
+
+```bash
+brew install stockfish
+.venv/bin/python grade.py
+```
+
+This runs the free [Stockfish](https://stockfishchess.org) engine over every finished game and grades each move the
+way Lichess does: by how much it lowered the mover's chance of winning. Each model gets an accuracy score, an average
+loss per move, how often it picked Stockfish's top move, and a count of inaccuracies, mistakes and blunders. The
+worst moves are listed with what Stockfish would have played.
+
+The results go in `games/grades/`, with a readable summary in
+[`games/grades/report.md`](games/grades/report.md). Name a game to grade only that one, and use `--depth` to trade
+speed for strength (the default, 20, takes a few minutes per game).
+
 ## Tests
 
 ```bash
