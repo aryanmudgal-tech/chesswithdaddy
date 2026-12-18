@@ -3,3 +3,4 @@ openai
 chess
 python-dotenv
 pytest
+playwright
