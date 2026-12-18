@@ -6,6 +6,12 @@
       "runtimeExecutable": ".venv/bin/python",
       "runtimeArgs": ["play.py", "--practice", "--no-browser"],
       "port": 8765
+    },
+    {
+      "name": "game1-video",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": ["make_video.py", "2026-12-17-152606-fable-vs-astra", "--preview", "--port", "8766"],
+      "port": 8766
     }
   ]
 }

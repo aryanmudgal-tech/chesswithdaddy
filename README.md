@@ -60,6 +60,23 @@ The results go in `games/grades/`, with a readable summary in
 [`games/grades/report.md`](games/grades/report.md). Name a game to grade only that one, and use `--depth` to trade
 speed for strength (the default, 20, takes a few minutes per game).
 
+## Make a video of a game
+
+```bash
+.venv/bin/python review.py 2026-12-17-152606-fable-vs-astra
+.venv/bin/python make_video.py 2026-12-17-152606-fable-vs-astra --name game1
+```
+
+`review.py` labels every move of a graded game the way chess review sites do: Book, Brilliant, Great, Best,
+Excellent, Good, Inaccuracy, Mistake, Miss or Blunder. Book moves are the ones grandmasters have played at least five
+times, checked against the Lichess masters database. Great and Brilliant need a second Stockfish pass, which is saved
+in `games/review/` so it only runs once.
+
+`make_video.py` draws the game in Chrome, one frame at a time, and joins the frames with ffmpeg into a square MP4 for
+social media, with a still of the closing scorecard next to it in `media/`. It needs Google Chrome and
+`brew install ffmpeg`. Add `--preview --port 8766` to play it in a browser at `http://127.0.0.1:8766` instead, or
+`--stills 6,30.5` to save single frames.
+
 ## Tests
 
 ```bash

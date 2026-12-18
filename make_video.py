@@ -29,13 +29,14 @@ def read_options(args: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("game", help="a game made ready with review.py, for example 2026-12-17-152606-fable-vs-astra")
     parser.add_argument("--name", help="file name for the video, without .mp4 (default: the game's name)")
     parser.add_argument("--fps", type=int, default=30, help="frames a second (default: 30)")
+    parser.add_argument("--port", type=int, default=0, help="port for --preview (default: any free one)")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--preview", action="store_true", help="open the page in your browser to play and scrub it")
+    mode.add_argument("--preview", action="store_true", help="serve the page to play and scrub in a browser")
     mode.add_argument("--stills", metavar="SECONDS", help="save single frames at these times, e.g. 2,6.5,40")
     return parser.parse_args(args)
 
 
-def serve(review: bytes) -> tuple[ThreadingHTTPServer, str]:
+def serve(review: bytes, port: int = 0) -> tuple[ThreadingHTTPServer, str]:
     """Serve the video page and one game's review on this computer only."""
 
     class Handler(BaseHTTPRequestHandler):
@@ -62,7 +63,7 @@ def serve(review: bytes) -> tuple[ThreadingHTTPServer, str]:
         def log_message(self, *args):
             pass
 
-    server = Server(("127.0.0.1", 0), Handler)
+    server = Server(("127.0.0.1", port), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, f"http://127.0.0.1:{server.server_port}"
 
@@ -138,13 +139,10 @@ def main(args: list[str] | None = None) -> None:
     review = path.read_bytes()
     json.loads(review)  # fail early on a broken file
     name = options.name or game_id
-    server, address = serve(review)
+    server, address = serve(review, options.port if options.preview else 0)
     try:
         if options.preview:
-            import webbrowser
-
-            webbrowser.open(address)
-            print(f"Playing at {address}. Press Ctrl+C to stop.")
+            print(f"Open {address} to play the video. Press Ctrl+C to stop.", flush=True)
             threading.Event().wait()
         elif options.stills:
             stills(address, name, [float(t) for t in options.stills.split(",")])
