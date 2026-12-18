@@ -250,6 +250,8 @@ def build_review(record, grades: dict, labels: list[str], book_plies: int, ghost
         "names": player_names(record),
         "full_names": {side: FULL_NAMES.get(getattr(record, side), player_names(record)[side]) for side in sides},
         "result": {"score": record.score, "winner": record.winner, "reason": record.reason},
+        "played": record.started[:10],
+        "engine": grades.get("engine", {}),
         "book_plies": book_plies,
         "start_white_chance": grades["moves"][0]["chance_before"] if moves else 50.0,  # White always moves first
         "moves": moves,

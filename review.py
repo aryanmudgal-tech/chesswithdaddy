@@ -56,6 +56,24 @@ def stockfish_two_lines(engine: chess.engine.SimpleEngine, limit: chess.engine.L
     return two_lines
 
 
+def cached_gaps(record: Record, grades: dict, book_plies: int, options: argparse.Namespace,
+                folder: Path = book.REVIEWS) -> dict[int, float]:
+    """The second-choice gaps, worked out with Stockfish only once for each depth."""
+    path = folder / f"{record.id}.gaps.json"
+    if path.exists():
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        if saved["depth"] == options.depth and saved["book_plies"] == book_plies:
+            return {int(ply): gap for ply, gap in saved["gaps"].items()}
+    with chess.engine.SimpleEngine.popen_uci(grade_command.find_engine(options.engine)) as engine:
+        engine.configure({"Threads": max(1, (os.cpu_count() or 2) - 2), "Hash": 256})
+        print("Checking Stockfish's second choice wherever the top move was played...", flush=True)
+        gaps = second_gaps(record, grades, book_plies, stockfish_two_lines(engine, chess.engine.Limit(depth=options.depth)))
+    folder.mkdir(parents=True, exist_ok=True)
+    saved = {"depth": options.depth, "book_plies": book_plies, "gaps": gaps}
+    path.write_text(json.dumps(saved, indent=2) + "\n", encoding="utf-8")
+    return gaps
+
+
 def ghosts_for(record: Record) -> dict[int, dict]:
     """The first rejected try of every turn that had one, ready to show as a ghost."""
     board, ghosts = chess.Board(), {}
@@ -77,11 +95,8 @@ def main(args: list[str] | None = None) -> None:
         sys.exit(f"There is no saved game called {game_id}.")
     grades = load_grades(game_id)
     book_plies = book.cached_book_length(record)
-    print(f"In book for {book_plies} plies ({book_plies // 2} moves).")
-    with chess.engine.SimpleEngine.popen_uci(grade_command.find_engine(options.engine)) as engine:
-        engine.configure({"Threads": max(1, (os.cpu_count() or 2) - 2), "Hash": 256})
-        print("Checking Stockfish's second choice where the top move was played...")
-        gaps = second_gaps(record, grades, book_plies, stockfish_two_lines(engine, chess.engine.Limit(depth=options.depth)))
+    print(f"In book for {book_plies} plies ({book_plies // 2} moves).", flush=True)
+    gaps = cached_gaps(record, grades, book_plies, options)
     labels = review.label_moves(grades["moves"], [move.uci for move in record.moves], book_plies, gaps)
     data = review.build_review(record, grades, labels, book_plies, ghosts_for(record))
     book.REVIEWS.mkdir(parents=True, exist_ok=True)

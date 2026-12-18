@@ -48,3 +48,26 @@ def test_a_game_must_be_graded_first(tmp_path):
 def test_the_game_must_be_named():
     with pytest.raises(SystemExit):
         review_command.read_options([])
+
+
+def test_second_choice_gaps_are_saved_and_reused(tmp_path, monkeypatch):
+    sans = ["e4", "e5"]
+    record, grades = make_record(sans), grades_for(sans, ["e4", "d5"])
+    options = review_command.read_options(["game-1", "--depth", "12"])
+    monkeypatch.setattr(review_command, "second_gaps", lambda *args: {0: 12.5})
+    monkeypatch.setattr(review_command.chess.engine.SimpleEngine, "popen_uci", lambda path: Engine())
+    monkeypatch.setattr(review_command.grade_command, "find_engine", lambda path: "stockfish")
+    assert review_command.cached_gaps(record, grades, 0, options, tmp_path) == {0: 12.5}
+    monkeypatch.setattr(review_command, "second_gaps", lambda *args: pytest.fail("Stockfish should not run again"))
+    assert review_command.cached_gaps(record, grades, 0, options, tmp_path) == {0: 12.5}
+
+
+class Engine:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def configure(self, settings):
+        pass
