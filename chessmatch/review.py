@@ -147,3 +147,137 @@ def why(board: chess.Board, start: int, to: int, kind: int) -> str:
     if board.is_pseudo_legal(chess.Move(start, to)):
         return "the king would be in check"
     return "not a legal move"
+
+
+# The video: how long each scene lasts, in seconds.
+
+HOOK = 4.0
+BOOK = 0.26
+SLOW, SLOW_KEY = 0.8, 2.2
+FAST, FAST_KEY = 0.25, 1.4
+BLOOPER = 2.0
+LAST_HOLD = 1.0
+REVIEW = 10.0
+ERRORS = ("inaccuracy", "mistake", "blunder", "miss")
+TURNING_POINTS = ("mistake", "blunder", "miss", "great", "brilliant")
+COSTLY = 1.0  # dollars: a move this dear is held on screen too
+SLOW_AFTER_LAST_ERROR = 6  # plies
+FULL_NAMES = {"fable": "Claude Fable 5.2", "astra": "GPT-6.3 Astra"}
+
+
+def slow_until(moves: list[dict], book_plies: int) -> int:
+    """The last ply shown slowly: three full moves after the last real error."""
+    errors = [ply for ply, move in enumerate(moves) if ply >= book_plies and move["label"] in ERRORS[1:]]
+    return (errors[-1] if errors else book_plies + 4) + SLOW_AFTER_LAST_ERROR
+
+
+def build_timeline(moves: list[dict], book_plies: int) -> list[dict]:
+    """Every scene of the video with its start and end, back to back from zero."""
+    timeline = [{"kind": "hook", "start": 0.0, "end": HOOK}]
+    now, last_slow = HOOK, slow_until(moves, book_plies)
+
+    def add(kind, length, **details):
+        nonlocal now
+        timeline.append({"kind": kind, "start": round(now, 3), "end": round(now + length, 3), **details})
+        now += length
+
+    for ply, move in enumerate(moves):
+        if move.get("ghost"):
+            add("blooper", BLOOPER, ply=ply)
+        if ply < book_plies:
+            pace, key, length = "book", False, BOOK
+        elif ply <= last_slow:
+            pace = "slow"
+            key = move["label"] in TURNING_POINTS or move["cost"] >= COSTLY
+            length = SLOW_KEY if key else SLOW
+        else:
+            pace = "fast"
+            key = "=" in move["san"] or "#" in move["san"]
+            length = FAST_KEY if key else FAST
+        if ply == len(moves) - 1:
+            length += LAST_HOLD
+        add("move", length, ply=ply, pace=pace, key=key)
+    add("review", REVIEW)
+    return timeline
+
+
+def slides(board: chess.Board, move: chess.Move) -> list[list[str]]:
+    """The pieces that travel during a move: one, or the king and rook when castling."""
+    paths = [[chess.square_name(move.from_square), chess.square_name(move.to_square)]]
+    if board.is_castling(move):
+        rank = chess.square_rank(move.from_square)
+        kingside = chess.square_file(move.to_square) > chess.square_file(move.from_square)
+        rook = (7, 5) if kingside else (0, 3)
+        paths.append([chess.square_name(chess.square(rook[0], rank)), chess.square_name(chess.square(rook[1], rank))])
+    return paths
+
+
+def build_review(record, grades: dict, labels: list[str], book_plies: int, ghosts: dict[int, dict]) -> dict:
+    """Everything the video draws, in one plain dictionary."""
+    from chessmatch.match import player_names
+
+    board = chess.Board()
+    moves = []
+    for ply, (move, grade, label) in enumerate(zip(record.moves, grades["moves"], labels)):
+        played = chess.Move.from_uci(move.uci)
+        mover_chance = grade["chance_after"]
+        moves.append({
+            "ply": ply,
+            "number": f"{ply // 2 + 1}{'.' if move.side == 'white' else '...'}",
+            "side": move.side,
+            "san": move.san,
+            "uci": move.uci,
+            "fen_before": board.fen(),
+            "slides": slides(board, played),
+            "fen": move.fen,
+            "label": label,
+            "eval": grade["after"],
+            "white_chance": mover_chance if move.side == "white" else round(100 - mover_chance, 1),
+            "cost": move.cost,
+            "seconds": move.seconds,
+            "tokens": move.output_tokens,
+            "ghost": ghosts.get(ply),
+        })
+        board.push(played)
+
+    sides = ("white", "black")
+    counts = {side: {} for side in sides}
+    for move in moves:
+        counts[move["side"]][move["label"]] = counts[move["side"]].get(move["label"], 0) + 1
+    timeline = build_timeline(moves, book_plies)
+    return {
+        "game": record.id,
+        "names": player_names(record),
+        "full_names": {side: FULL_NAMES.get(getattr(record, side), player_names(record)[side]) for side in sides},
+        "result": {"score": record.score, "winner": record.winner, "reason": record.reason},
+        "book_plies": book_plies,
+        "start_white_chance": grades["moves"][0]["chance_before"] if moves else 50.0,  # White always moves first
+        "moves": moves,
+        "totals": {side: {"cost": record.cost[side], "seconds": record.seconds[side], "tokens": record.tokens[side]}
+                   for side in sides},
+        "counts": counts,
+        "accuracy": {side: grades["summary"][side]["accuracy"] for side in sides},
+        "wasted": {side: round(sum(m["cost"] for m in moves if m["side"] == side and m["label"] in ("blunder", "miss")), 2)
+                   for side in sides},
+        "captions": captions(moves, timeline, book_plies, record.winner, player_names(record)),
+        "timeline": timeline,
+        "duration": timeline[-1]["end"],
+    }
+
+
+def captions(moves, timeline, book_plies, winner, names) -> list[dict]:
+    spans = {e["ply"]: e for e in timeline if e["kind"] == "move"}
+    found = []
+    if book_plies:
+        found.append({"text": f"{book_plies // 2} moves of grandmaster theory",
+                      "start": spans[0]["start"], "end": spans[book_plies - 1]["end"]})
+    slow = [e for e in timeline if e.get("pace") == "slow"]
+    if slow:
+        found.append({"text": "Out of the book", "start": slow[0]["start"], "end": slow[0]["end"]})
+    fast = [e for e in timeline if e.get("pace") == "fast"]
+    if fast and winner:
+        clean = all(moves[e["ply"]]["label"] not in ERRORS for e in fast if moves[e["ply"]]["side"] == winner)
+        if clean:
+            found.append({"text": f"{names[winner]} makes no mistakes from here",
+                          "start": fast[0]["start"], "end": fast[-1]["end"]})
+    return found
