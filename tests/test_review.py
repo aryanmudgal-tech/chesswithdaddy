@@ -101,6 +101,19 @@ def test_a_forced_move_is_not_great():
     assert review.label_moves(moves, ucis("Kg1", start=start), 0, {0: 50.0}, start) == ["best"]
 
 
+def test_taking_back_on_the_square_just_captured_on_is_not_great():
+    # 1.e4 d5 2.exd5 Qxd5: the queen takes back on d5.
+    moves = [graded(san, san, 50, 50) for san in ("e4", "d5", "exd5", "Qxd5")]
+    labels = review.label_moves(moves, ucis("e4", "d5", "exd5", "Qxd5"), 0, {2: 15.0, 3: 15.0})
+    assert labels == ["best", "best", "great", "best"]
+
+
+def test_taking_a_more_valuable_piece_is_not_great():
+    start = "4k3/8/8/3q4/8/4N3/8/4K3 w - - 0 1"  # the knight takes a free queen
+    moves = [graded("Nxd5", "Nxd5", 50, 90)]
+    assert review.label_moves(moves, ucis("Nxd5", start=start), 0, {0: 40.0}, start) == ["best"]
+
+
 def test_letting_a_winning_chance_slip_after_a_blunder_is_a_miss():
     moves = [graded("e4", "d4", 50, 17), graded("Nf6", "e5", 83, 55)]
     assert review.label_moves(moves, ucis("e4", "Nf6"), 0, {}) == ["blunder", "miss"]

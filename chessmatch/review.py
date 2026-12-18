@@ -81,7 +81,8 @@ def label_moves(
             label = "book"
         elif bands[-1] in ("best", "excellent") and move["chance_before"] < BRILLIANT_BELOW and sacrifices(board, played):
             label = "brilliant"
-        elif is_best and second_gaps.get(ply, 0) >= GREAT_GAP and board.legal_moves.count() > 1:
+        elif (is_best and second_gaps.get(ply, 0) >= GREAT_GAP and board.legal_moves.count() > 1
+              and not obvious_capture(board, played)):
             label = "great"
         elif ply and bands[-2] in ("mistake", "blunder") and move["chance_before"] >= MISS_FROM and drop >= MISS_DROP:
             label = "miss"
@@ -90,6 +91,22 @@ def label_moves(
         labels.append(label)
         board.push(played)
     return labels
+
+
+def obvious_capture(board: chess.Board, move: chess.Move) -> bool:
+    """Taking back on the square just captured on, or taking a piece worth more than the taker.
+
+    These can be the only good move without being hard to find, so they are never called great.
+    """
+    if not board.is_capture(move) or board.is_en_passant(move):
+        return False
+    last = board.peek() if board.move_stack else None
+    if last and last.to_square == move.to_square and board.piece_at(move.to_square) is not None:
+        before = board.copy()
+        before.pop()
+        if before.piece_at(move.to_square) is not None:  # the last move was a capture there too
+            return True
+    return VALUES[board.piece_type_at(move.to_square)] > VALUES[board.piece_type_at(move.from_square)]
 
 
 SAN = re.compile(r"^([NBRQK])?([a-h])?([1-8])?(x)?([a-h][1-8])(=[NBRQ])?[+#]?[!?]*$")
@@ -165,10 +182,10 @@ def why(board: chess.Board, start: int, to: int, kind: int) -> str:
 
 # The video: how long each scene lasts, in seconds.
 
-HOOK = 4.0
-BOOK = 0.26
-SLOW, SLOW_KEY = 0.8, 2.2
-FAST, FAST_KEY = 0.25, 1.4
+HOOK = 3.5
+BOOK = 0.2
+SLOW, SLOW_KEY = 0.8, 2.0
+FAST, FAST_KEY = 0.2, 1.4
 BLOOPER = 2.0
 LAST_HOLD = 1.0
 REVIEW = 10.0
