@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Game video</title>
+  <link rel="stylesheet" href="video.css">
+</head>
+<body>
+  <div id="frame">
+    <section class="player" id="strip-black">
+      <span class="swatch black"></span>
+      <span class="who"><span class="name"></span> <span class="colour">Black</span></span>
+      <span class="money"></span>
+      <span class="clock"></span>
+    </section>
+
+    <div id="evalbar"><div id="evalfill"></div><span id="evaltext"></span></div>
+    <div id="board"><div id="squares"></div><div id="layer"></div></div>
+
+    <aside id="panel">
+      <p id="panel-number"></p>
+      <p id="panel-who"></p>
+      <p id="panel-san"></p>
+      <p id="panel-label"><span class="badge"></span><span class="word"></span></p>
+      <dl>
+        <dt>Thinking</dt><dd id="panel-time"></dd>
+        <dt>Cost</dt><dd id="panel-cost"></dd>
+        <dt>Evaluation</dt><dd id="panel-eval"></dd>
+      </dl>
+      <p id="panel-reason"></p>
+    </aside>
+
+    <section class="player" id="strip-white">
+      <span class="swatch white"></span>
+      <span class="who"><span class="name"></span> <span class="colour">White</span></span>
+      <span class="money"></span>
+      <span class="clock"></span>
+    </section>
+
+    <p id="caption"></p>
+
+    <section id="hook">
+      <p class="kicker">One game of chess between two AIs</p>
+      <p class="contender" id="hook-white"></p>
+      <p class="versus">vs</p>
+      <p class="contender" id="hook-black"></p>
+      <p class="rules">No engine. No hints.<br>Every move graded by Stockfish and priced to the cent.</p>
+    </section>
+
+    <section id="review">
+      <h1 id="review-title"></h1>
+      <p id="review-sub"></p>
+      <table id="review-table"></table>
+      <figure id="graph">
+        <figcaption>Who was winning, and what each move cost</figcaption>
+        <svg id="graph-svg" viewBox="0 0 952 200"></svg>
+      </figure>
+      <footer><span id="review-engine"></span><span>github.com/aryanmudgal-tech/chesswithdaddy</span></footer>
+    </section>
+  </div>
+
+  <div id="controls">
+    <button id="play" type="button">Pause</button>
+    <input id="scrub" type="range" min="0" step="0.01" value="0" aria-label="Time">
+    <output id="time"></output>
+  </div>
+
+  <script src="video.js"></script>
+</body>
+</html>
