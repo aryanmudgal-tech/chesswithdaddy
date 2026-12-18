@@ -8,3 +8,6 @@ __pycache__/
 
 # Practice games played by the free fake players
 games/practice-*
+
+# Video frames saved for checking
+media/stills/

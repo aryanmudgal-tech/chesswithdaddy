@@ -1,0 +1,160 @@
+"""Render a reviewed game as a square MP4. Run `python make_video.py --help` for the options."""
+
+import argparse
+import json
+import math
+import subprocess
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from chessmatch.book import REVIEWS
+from chessmatch.server import PIECES
+
+ROOT = Path(__file__).resolve().parent
+VIDEO = ROOT / "video"
+MEDIA = ROOT / "media"
+SIZE = 1080
+PAGES = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/video.js": ("video.js", "text/javascript; charset=utf-8"),
+    "/video.css": ("video.css", "text/css; charset=utf-8"),
+}
+
+
+def read_options(args: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Render a reviewed game as a square MP4 for social media.")
+    parser.add_argument("game", help="a game made ready with review.py, for example 2026-12-17-152606-fable-vs-astra")
+    parser.add_argument("--name", help="file name for the video, without .mp4 (default: the game's name)")
+    parser.add_argument("--fps", type=int, default=30, help="frames a second (default: 30)")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--preview", action="store_true", help="open the page in your browser to play and scrub it")
+    mode.add_argument("--stills", metavar="SECONDS", help="save single frames at these times, e.g. 2,6.5,40")
+    return parser.parse_args(args)
+
+
+def serve(review: bytes) -> tuple[ThreadingHTTPServer, str]:
+    """Serve the video page and one game's review on this computer only."""
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            path = urlsplit(self.path).path
+            if path in PAGES:
+                name, kind = PAGES[path]
+                self._send(200, kind, (VIDEO / name).read_bytes())
+            elif path == "/review.json":
+                self._send(200, "application/json", review)
+            elif path in PIECES:
+                self._send(200, "image/svg+xml", PIECES[path].encode())
+            else:
+                self._send(404, "text/plain", b"Not found")
+
+        def _send(self, status, kind, body):
+            self.send_response(status)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = Server(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f"http://127.0.0.1:{server.server_port}"
+
+
+class Server(ThreadingHTTPServer):
+    request_queue_size = 64  # the page asks for all twelve pieces at once; the default queue holds five
+
+
+def ffmpeg_command(output: Path, fps: int) -> list[str]:
+    """Read PNG frames from stdin and write an MP4 that plays anywhere, X included."""
+    return [
+        "ffmpeg", "-y", "-loglevel", "error",
+        "-f", "image2pipe", "-c:v", "png", "-framerate", str(fps), "-i", "-",
+        "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
+        "-r", str(fps), "-movflags", "+faststart", str(output),
+    ]
+
+
+def open_page(playwright, address: str):
+    browser = playwright.chromium.launch(channel="chrome")  # the Chrome already on this computer
+    page = browser.new_page(viewport={"width": SIZE, "height": SIZE}, device_scale_factor=1)
+    page.goto(f"{address}/?capture")
+    duration = page.evaluate("window.videoReady")
+    return browser, page, duration
+
+
+def frame(page, t: float) -> bytes:
+    page.evaluate("t => window.renderAt(t)", t)
+    return page.screenshot(type="png", clip={"x": 0, "y": 0, "width": SIZE, "height": SIZE})
+
+
+def render(address: str, name: str, fps: int) -> None:
+    from playwright.sync_api import sync_playwright
+
+    MEDIA.mkdir(exist_ok=True)
+    output = MEDIA / f"{name}.mp4"
+    with sync_playwright() as playwright:
+        browser, page, duration = open_page(playwright, address)
+        total = math.ceil(duration * fps)
+        encoder = subprocess.Popen(ffmpeg_command(output, fps), stdin=subprocess.PIPE)
+        for number in range(total):
+            encoder.stdin.write(frame(page, number / fps))
+            if number % fps == 0 or number == total - 1:
+                print(f"\r  {number + 1} of {total} frames", end="", flush=True)
+        encoder.stdin.close()
+        if encoder.wait() != 0:
+            sys.exit("ffmpeg couldn't make the video.")
+        (MEDIA / f"{name}-review.png").write_bytes(frame(page, duration - 0.01))
+        browser.close()
+    print(f"\nSaved {output.relative_to(ROOT)} and {name}-review.png")
+
+
+def stills(address: str, name: str, moments: list[float]) -> None:
+    from playwright.sync_api import sync_playwright
+
+    folder = MEDIA / "stills"
+    folder.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as playwright:
+        browser, page, _duration = open_page(playwright, address)
+        for t in moments:
+            path = folder / f"{name}-{t:06.2f}s.png"
+            path.write_bytes(frame(page, t))
+            print(path.relative_to(ROOT))
+        browser.close()
+
+
+def main(args: list[str] | None = None) -> None:
+    options = read_options(args)
+    game_id = Path(options.game).stem
+    path = REVIEWS / f"{game_id}.json"
+    if not path.exists():
+        sys.exit(f"{game_id} hasn't been reviewed yet. Run `python review.py {game_id}` first.")
+    review = path.read_bytes()
+    json.loads(review)  # fail early on a broken file
+    name = options.name or game_id
+    server, address = serve(review)
+    try:
+        if options.preview:
+            import webbrowser
+
+            webbrowser.open(address)
+            print(f"Playing at {address}. Press Ctrl+C to stop.")
+            threading.Event().wait()
+        elif options.stills:
+            stills(address, name, [float(t) for t in options.stills.split(",")])
+        else:
+            render(address, name, options.fps)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.shutdown()
+
+
+if __name__ == "__main__":
+    main()
