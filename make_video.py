@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent
 VIDEO = ROOT / "video"
 MEDIA = ROOT / "media"
 SIZE = 1080
+WAIT_MS = 5 * 60 * 1000
 PAGES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/video.js": ("video.js", "text/javascript; charset=utf-8"),
@@ -85,14 +86,22 @@ def ffmpeg_command(output: Path, fps: int) -> list[str]:
 def open_page(playwright, address: str):
     browser = playwright.chromium.launch(channel="chrome")  # the Chrome already on this computer
     page = browser.new_page(viewport={"width": SIZE, "height": SIZE}, device_scale_factor=1)
+    page.set_default_timeout(WAIT_MS)  # a busy computer can stall a screenshot for a while
     page.goto(f"{address}/?capture")
     duration = page.evaluate("window.videoReady")
     return browser, page, duration
 
 
 def frame(page, t: float) -> bytes:
-    page.evaluate("t => window.renderAt(t)", t)
-    return page.screenshot(type="png", clip={"x": 0, "y": 0, "width": SIZE, "height": SIZE})
+    """One PNG of the video at t seconds, trying a second time if the browser stalls."""
+    for attempt in range(2):
+        try:
+            page.evaluate("t => window.renderAt(t)", t)
+            return page.screenshot(type="png", clip={"x": 0, "y": 0, "width": SIZE, "height": SIZE})
+        except Exception:
+            if attempt:
+                raise
+    raise AssertionError("unreachable")
 
 
 def render(address: str, name: str, fps: int) -> None:
@@ -100,20 +109,30 @@ def render(address: str, name: str, fps: int) -> None:
 
     MEDIA.mkdir(exist_ok=True)
     output = MEDIA / f"{name}.mp4"
+    partial = MEDIA / f"{name}.partial.mp4"  # renamed to the real name only once every frame is in
     with sync_playwright() as playwright:
         browser, page, duration = open_page(playwright, address)
         total = math.ceil(duration * fps)
-        encoder = subprocess.Popen(ffmpeg_command(output, fps), stdin=subprocess.PIPE)
-        for number in range(total):
-            encoder.stdin.write(frame(page, number / fps))
-            if number % fps == 0 or number == total - 1:
-                print(f"\r  {number + 1} of {total} frames", end="", flush=True)
+        encoder = subprocess.Popen(ffmpeg_command(partial, fps), stdin=subprocess.PIPE)
+        try:
+            for number in range(total):
+                encoder.stdin.write(frame(page, number / fps))
+                if number % fps == 0 or number == total - 1:
+                    print(f"\r  {number + 1} of {total} frames", end="", flush=True)
+        except BaseException:
+            encoder.kill()
+            encoder.wait()
+            partial.unlink(missing_ok=True)
+            print(f"\nStopped before the end, so no video was saved.", file=sys.stderr)
+            raise
         encoder.stdin.close()
         if encoder.wait() != 0:
+            partial.unlink(missing_ok=True)
             sys.exit("ffmpeg couldn't make the video.")
+        partial.replace(output)
         (MEDIA / f"{name}-review.png").write_bytes(frame(page, duration - 0.01))
         browser.close()
-    print(f"\nSaved {output.relative_to(ROOT)} and {name}-review.png")
+    print(f"\nSaved {output.relative_to(ROOT)} and media/{name}-review.png")
 
 
 def stills(address: str, name: str, moments: list[float]) -> None:
